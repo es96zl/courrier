@@ -1,0 +1,13 @@
+{
+  "name": "Courrier",
+  "short_name": "Courrier",
+  "description": "AI Email Assistant",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f0e8",
+  "theme_color": "#f5f0e8",
+  "icons": [
+    { "src": "https://fakeimg.pl/192x192/b5451b/ffffff?text=C&font=lobster", "sizes": "192x192", "type": "image/png" },
+    { "src": "https://fakeimg.pl/512x512/b5451b/ffffff?text=C&font=lobster", "sizes": "512x512", "type": "image/png" }
+  ]
+}

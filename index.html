@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#f5f0e8"/>
+<link rel="manifest" href="/manifest.json"/>
+<title>Courrier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#0f0e0d;--paper:#f5f0e8;--cream:#ede8dc;--mid:#d4cbbe;
+  --accent:#b5451b;--muted:#8a8275;--border:#c8c0b0;--green:#2d7a4f;
+  --sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);
+}
+html,body{height:100%;overflow:hidden;background:var(--paper);}
+body{font-family:'Instrument Sans',sans-serif;color:var(--ink);}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--st)) 16px 14px;background:rgba(245,240,232,0.96);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;}
+.hleft{display:flex;align-items:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite;flex-shrink:0;}
+.dot.live{background:var(--green);}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
+.htitle{font-family:'DM Serif Display',serif;font-size:20px;}
+.hsub{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.8px;}
+.hbtn{font-family:'DM Mono',monospace;font-size:10px;padding:7px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;}
+.hbtn.on{background:var(--green);color:#fff;border-color:var(--green);}
+.hbtn.acc{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+/* STATUS */
+.sbar{padding:5px 16px;font-family:'DM Mono',monospace;font-size:9px;background:var(--cream);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;color:var(--muted);}
+.sbar.live{color:var(--green);}.sbar.err{color:var(--accent);}
+.sdot{width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0;}
+
+/* LAYOUT */
+.shell{position:relative;height:calc(100vh - 90px);overflow:hidden;}
+
+/* INBOX */
+.inbox{position:absolute;inset:0;overflow-y:auto;background:var(--cream);transition:transform .28s ease;}
+.inbox.out{transform:translateX(-100%);}
+.ihdr{padding:12px 16px 8px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;background:var(--cream);position:sticky;top:0;z-index:5;}
+.erow{padding:13px 16px;border-bottom:1px solid var(--border);cursor:pointer;position:relative;}
+.erow:active{background:var(--mid);}
+.erow.unread .esnd{font-weight:600;}
+.udot{width:7px;height:7px;border-radius:50%;background:var(--accent);position:absolute;top:15px;right:14px;}
+.etm{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:2px;}
+.esnd{font-size:14px;margin-bottom:2px;padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.esbj{font-size:12px;color:var(--muted);padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.eatt{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-top:3px;}
+.empty{padding:60px 20px;text-align:center;color:var(--muted);}
+.empty .ico{font-size:42px;margin-bottom:16px;}
+.empty p{font-size:13px;line-height:1.9;}
+
+/* DETAIL */
+.detail{position:absolute;inset:0;background:var(--paper);overflow-y:auto;transform:translateX(100%);transition:transform .28s ease;z-index:10;}
+.detail.open{transform:translateX(0);}
+.bbar{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border);background:rgba(245,240,232,0.96);backdrop-filter:blur(12px);position:sticky;top:0;z-index:5;}
+.bbtn{font-size:22px;color:var(--accent);cursor:pointer;padding:2px 4px;line-height:1;}
+.bsbj{font-size:14px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dpad{padding:18px 16px 60px;}
+.dmeta{margin-bottom:18px;}
+.dmeta h1{font-family:'DM Serif Display',serif;font-size:21px;line-height:1.3;margin-bottom:10px;}
+.mr{font-size:12px;color:var(--muted);margin-bottom:4px;display:flex;gap:6px;}
+.ml{font-family:'DM Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;width:34px;flex-shrink:0;padding-top:1px;}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;overflow:hidden;}
+.chdr{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;}
+.clbl{font-family:'DM Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);}
+.cchev{font-size:11px;color:var(--muted);transition:transform .2s;}
+.cchev.open{transform:rotate(180deg);}
+.cbody{padding:15px;font-size:14px;line-height:1.8;}
+.cbody.hide{display:none;}
+.pre{white-space:pre-wrap;font-size:13px;line-height:1.85;color:#3a3630;}
+.ld{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;}
+.sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);animation:sp .7s linear infinite;flex-shrink:0;}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ATTACHMENT CARDS */
+.attcard{border:1px solid var(--border);border-radius:8px;margin-bottom:10px;overflow:hidden;}
+.atthdr{padding:10px 12px;background:var(--cream);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;}
+.attbody{padding:10px 12px;font-size:13px;line-height:1.7;color:var(--muted);}
+
+/* REPLY */
+.trow{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;background:var(--cream);border-bottom:1px solid var(--border);}
+.tlbl{font-family:'DM Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);align-self:center;}
+.tc{font-family:'DM Mono',monospace;font-size:10px;padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;}
+.tc.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+textarea{width:100%;padding:15px;font-family:'Instrument Sans',sans-serif;font-size:14px;line-height:1.8;border:none;outline:none;resize:none;min-height:150px;background:#fff;color:var(--ink);}
+.aibar{display:flex;gap:8px;padding:10px 12px;background:var(--cream);border-top:1px solid var(--border);}
+.aiinput{flex:1;padding:10px 14px;font-family:'Instrument Sans',sans-serif;font-size:13px;border:1px solid var(--border);border-radius:22px;background:#fff;outline:none;color:var(--ink);}
+.aiinput::placeholder{color:var(--muted);}
+.srow{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--border);background:var(--cream);}
+.btn{padding:13px 16px;border-radius:22px;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;border:none;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:5px;}
+.bo{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.bs{background:var(--green);color:#fff;}
+.rstat{padding:7px 15px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);display:none;align-items:center;gap:6px;border-bottom:1px solid var(--border);}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(18px + var(--sb));left:50%;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--paper);padding:11px 22px;border-radius:22px;font-size:13px;opacity:0;transition:all .25s;pointer-events:none;z-index:999;white-space:nowrap;max-width:88vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hleft">
+    <span class="dot" id="hdot"></span>
+    <div>
+      <div class="htitle">Courrier</div>
+      <div class="hsub">info@karzhas.com</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:6px">
+    <button class="hbtn on" id="pbtn" onclick="togglePoll()">● Live</button>
+    <button class="hbtn" onclick="addDemo()">+ Demo</button>
+  </div>
+</div>
+<div class="sbar live" id="sbar"><span class="sdot"></span><span id="stxt">Starting…</span></div>
+<div class="shell">
+  <div class="inbox" id="inbox">
+    <div class="ihdr"><span>Inbox</span><span id="ubadge" style="color:var(--muted)">0 new</span></div>
+    <div id="elist">
+      <div class="empty"><div class="ico">📭</div><p>No emails yet.<br>Send one to <strong>info@karzhas.com</strong><br>or tap <strong>+ Demo</strong> to test.</p></div>
+    </div>
+  </div>
+  <div class="detail" id="detail">
+    <div class="bbar"><span class="bbtn" onclick="goBack()">‹</span><span class="bsbj" id="bsbj"></span></div>
+    <div class="dpad" id="dpad"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────
+const BIN_ID  = "69e136c6aaba882197086d49";
+const BIN_KEY = "$2a$10$uxouFQDRZNs/5cmQwHrtxebBdeReD5h4c/XFXmL/CcE9TGhDhwKNC";
+const TONES   = ["Professional","Friendly","Concise","Formal","Casual"];
+const POLL_MS = 30000;
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let emails=[],selected=null,summaries={},replies={},collapsed={};
+let tone="Professional",polling=false,ptimer=null;
+const seen=new Set();
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3200);}
+function setSt(m,c){const b=document.getElementById("sbar");b.className="sbar "+(c||"");document.getElementById("stxt").textContent=m;document.getElementById("hdot").className="dot"+(c==="live"?" live":"");}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function fileIcon(n){const e=(n||"").split(".").pop().toLowerCase();return e==="pdf"?"📄":["doc","docx"].includes(e)?"📝":["xls","xlsx"].includes(e)?"📊":["png","jpg","jpeg"].includes(e)?"🖼️":"📎";}
+
+// ── CLAUDE via Netlify function ───────────────────────────────────────────
+async function ai(messages, system){
+  const body={model:"claude-sonnet-4-20250514",max_tokens:1000,messages};
+  if(system) body.system=system;
+  const r=await fetch("/.netlify/functions/claude",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)
+  });
+  if(!r.ok) throw new Error(`Claude error ${r.status}`);
+  const d=await r.json();
+  if(d.error) throw new Error(d.error.message);
+  return d.content?.[0]?.text||"";
+}
+
+// ── POLL JSONBIN ──────────────────────────────────────────────────────────
+async function pollBin(){
+  try{
+    const r=await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`,{headers:{"X-Master-Key":BIN_KEY}});
+    if(!r.ok){setSt(`JSONBin error ${r.status}`,"err");return;}
+    const d=await r.json();
+    const t=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+    setSt(`Live · ${t}`,"live");
+    const incoming=d.record?.emails||[];
+    incoming.forEach(e=>{
+      // FIX 2: Filter ghost emails - skip if no real sender or body
+      const from=(e.from||"").trim();
+      const body=(e.body||e.text||"").trim();
+      if(!from || from==="?" || from.length<3 || !body) return;
+      const id=e.id||`${from}-${e.subject}-${body.substring(0,20)}`;
+      if(seen.has(id))return;
+      seen.add(id);
+      emails.unshift({
+        id,unread:true,
+        from,
+        subject:e.subject||"(no subject)",
+        body,
+        time:e.time?new Date(e.time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):t,
+        attachments:(e.attachments||[]).filter(a=>a&&a.name)
+      });
+      toast(`📬 ${from}`);
+      renderList();
+    });
+  }catch(e){setSt(e.message,"err");}
+}
+
+function togglePoll(){
+  if(polling){clearInterval(ptimer);polling=false;document.getElementById("pbtn").textContent="▶ Start";document.getElementById("pbtn").className="hbtn";setSt("Paused");}
+  else startPoll();
+}
+function startPoll(){
+  polling=true;
+  document.getElementById("pbtn").textContent="● Live";
+  document.getElementById("pbtn").className="hbtn on";
+  pollBin();ptimer=setInterval(pollBin,POLL_MS);
+}
+
+// ── RENDER LIST ───────────────────────────────────────────────────────────
+function renderList(){
+  const u=emails.filter(e=>e.unread).length;
+  const b=document.getElementById("ubadge");
+  b.textContent=`${u} new`;b.style.color=u?"var(--accent)":"var(--muted)";
+  if(!emails.length){
+    document.getElementById("elist").innerHTML=`<div class="empty"><div class="ico">📭</div><p>No emails yet.<br>Send one to <strong>info@karzhas.com</strong><br>or tap <strong>+ Demo</strong>.</p></div>`;
+    return;
+  }
+  document.getElementById("elist").innerHTML=emails.map(e=>`
+    <div class="erow ${e.unread?"unread":""}" onclick="openEmail('${e.id}')">
+      ${e.unread?'<div class="udot"></div>':""}
+      <div class="etm">${esc(e.time)}</div>
+      <div class="esnd">${esc(e.from)}</div>
+      <div class="esbj">${esc(e.subject)}</div>
+      ${e.attachments?.length?`<div class="eatt">📎 ${e.attachments.length} attachment${e.attachments.length>1?"s":""}</div>`:""}
+    </div>`).join("");
+}
+
+// ── OPEN EMAIL ────────────────────────────────────────────────────────────
+async function openEmail(id){
+  selected=emails.find(e=>e.id===id);if(!selected)return;
+  selected.unread=false;renderList();
+  document.getElementById("bsbj").textContent=selected.subject;
+  document.getElementById("detail").classList.add("open");
+  document.getElementById("inbox").classList.add("out");
+  renderDetail();
+  if(summaries[id])return;
+
+  updRS("Summarizing email…");
+  try{
+    // Build context including attachment content
+    const attContext=selected.attachments.filter(a=>a.content).map(a=>`\nAttachment "${a.name}":\n${a.content}`).join("\n");
+    const emailContext=`From: ${selected.from}\nSubject: ${selected.subject}\n\n${selected.body}${attContext}`;
+
+    const sum=await ai(
+      [{role:"user",content:`Summarize this email in 3-5 bullet points. Focus on action items, questions, and key info.\n\n${emailContext}`}],
+      "You are a precise email analyst. Return only bullet points, no preamble."
+    );
+
+    // Summarize attachments individually
+    const attSummaries=[];
+    for(const att of selected.attachments){
+      if(!att.content){attSummaries.push({name:att.name,summary:"No text extracted. Check PDF.co setup in Make."});continue;}
+      updRS(`Analyzing ${att.name}…`);
+      const s=await ai([{role:"user",content:`Summarize key points of document "${att.name}":\n\n${att.content.substring(0,4000)}`}],
+        "Give a 2-3 sentence summary of the document's purpose and key content.");
+      attSummaries.push({name:att.name,summary:s});
+    }
+
+    summaries[id]={email:sum,attachments:attSummaries};
+    renderDetail();
+
+    updRS("Drafting reply…");
+    const draft=await ai(
+      [{role:"user",content:`Write a ${tone} reply to this email.\n\n${emailContext}`}],
+      "You are a professional email writer. Write only the email body starting with the greeting. No subject line."
+    );
+    replies[id]=draft;
+    renderDetail();
+    updRS(null);
+  }catch(e){
+    updRS("AI error: "+e.message);
+    setTimeout(()=>updRS(null),4000);
+  }
+}
+
+function goBack(){
+  document.getElementById("detail").classList.remove("open");
+  document.getElementById("inbox").classList.remove("out");
+}
+
+function updRS(m){
+  const el=document.getElementById("rstat");
+  if(!el)return;
+  el.style.display=m?"flex":"none";
+  el.innerHTML=m?`<div class="sp"></div>${esc(m)}`:"";
+}
+
+// ── RENDER DETAIL ─────────────────────────────────────────────────────────
+function renderDetail(){
+  if(!selected)return;
+  const sum=summaries[selected.id];
+  const rep=replies[selected.id]||"";
+
+  const attHTML=selected.attachments?.length?`
+    <div class="card">
+      <div class="chdr" onclick="tog('att')"><span class="clbl">📎 Attachments (${selected.attachments.length})</span><span class="cchev ${!collapsed.att?"open":""}" id="cc-att">▼</span></div>
+      <div class="cbody ${collapsed.att?"hide":""}" id="cb-att">
+        ${sum?.attachments?.length
+          ? sum.attachments.map(a=>`<div class="attcard"><div class="atthdr">${fileIcon(a.name)} ${esc(a.name)}</div><div class="attbody">${esc(a.summary)}</div></div>`).join("")
+          : selected.attachments.map(a=>`<div class="attcard"><div class="atthdr">${fileIcon(a.name)} ${esc(a.name)}</div><div class="attbody" style="font-style:italic">Analyzing…</div></div>`).join("")
+        }
+      </div>
+    </div>`:""
+
+  document.getElementById("dpad").innerHTML=`
+    <div class="dmeta">
+      <h1>${esc(selected.subject)}</h1>
+      <div class="mr"><span class="ml">From</span>${esc(selected.from)}</div>
+      <div class="mr"><span class="ml">Time</span>${esc(selected.time)}</div>
+    </div>
+
+    <div class="card">
+      <div class="chdr" onclick="tog('s')"><span class="clbl">✦ AI Summary</span><span class="cchev ${!collapsed.s?"open":""}" id="cc-s">▼</span></div>
+      <div class="cbody ${collapsed.s?"hide":""}" id="cb-s">
+        ${!sum?'<div class="ld"><div class="sp"></div>Summarizing…</div>':`<div class="pre">${esc(sum.email)}</div>`}
+      </div>
+    </div>
+
+    ${attHTML}
+
+    <div class="card">
+      <div class="chdr" onclick="tog('o')"><span class="clbl">✉ Original</span><span class="cchev ${!collapsed.o?"open":""}" id="cc-o">▼</span></div>
+      <div class="cbody ${collapsed.o?"hide":""}" id="cb-o"><div class="pre">${esc(selected.body)}</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:50px">
+      <div class="chdr" style="cursor:default"><span class="clbl">↩ Draft Reply</span></div>
+      <div class="rstat" id="rstat"></div>
+      <div class="trow">
+        <span class="tlbl">Tone</span>
+        ${TONES.map(t=>`<button class="tc ${tone===t?"on":""}" onclick="chTone('${t}')">${t}</button>`).join("")}
+      </div>
+      <textarea id="rtxt" rows="6" oninput="replies['${selected.id}']=this.value" placeholder="${rep?"":"Generating reply…"}">${esc(rep)}</textarea>
+      <div class="aibar">
+        <input class="aiinput" id="aiinput" placeholder='Edit: "shorter", "in German", "add price"…' onkeydown="if(event.key==='Enter'){event.preventDefault();rewrite();}">
+        <button class="hbtn acc" onclick="rewrite()">✦</button>
+      </div>
+      <div class="srow">
+        <button class="btn bo" onclick="cp()">📋 Copy</button>
+        <button class="btn bs" onclick="send()">↗ Copy & Send</button>
+      </div>
+    </div>`;
+}
+
+function tog(k){
+  collapsed[k]=!collapsed[k];
+  document.getElementById(`cb-${k}`)?.classList.toggle("hide",collapsed[k]);
+  const c=document.getElementById(`cc-${k}`);
+  if(c)c.className=`cchev ${!collapsed[k]?"open":""}`;
+}
+
+async function chTone(t){
+  tone=t;
+  if(!selected||!replies[selected.id]){renderDetail();return;}
+  renderDetail();updRS(`Rewriting as ${t}…`);
+  try{const u=await ai([{role:"user",content:`Rewrite in ${t} tone, same content:\n\n${replies[selected.id]}`}]);replies[selected.id]=u;}
+  catch(e){toast("Error: "+e.message);}
+  renderDetail();updRS(null);
+}
+
+async function rewrite(){
+  const p=document.getElementById("aiinput")?.value?.trim();
+  const cur=document.getElementById("rtxt")?.value||replies[selected?.id]||"";
+  if(!p||!selected)return;
+  updRS("Rewriting…");
+  try{const u=await ai([{role:"user",content:`Reply:\n\n${cur}\n\nChange: ${p}\n\nReturn only the updated email body.`}]);replies[selected.id]=u;}
+  catch(e){toast("Error: "+e.message);}
+  renderDetail();updRS(null);
+}
+
+function cp(){
+  const t=document.getElementById("rtxt")?.value;
+  if(t){navigator.clipboard?.writeText(t);toast("✓ Copied!");}
+}
+function send(){cp();toast("✓ Copied — paste into Hostpoint webmail");}
+
+// ── DEMO ──────────────────────────────────────────────────────────────────
+function addDemo(){
+  const id=`demo-${Date.now()}`;seen.add(id);
+  emails.unshift({
+    id,unread:true,
+    from:"thomas.mueller@client.ch",
+    subject:"Offerte – Rückfragen",
+    body:"Guten Tag,\n\nVielen Dank für die Offerte vom 12. April. Ich habe einige Fragen:\n\n1. Warum ist die Keramikkrone mit CHF 1'450 veranschlagt?\n2. Können Sie die Lieferzeit genauer eingrenzen?\n3. Ist Ratenzahlung möglich?\n\nMit freundlichen Grüssen\nThomas Müller",
+    time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
+    attachments:[{name:"Kostenvoranschlag.pdf",content:"Quote details: Ceramic crown (Position 3) CHF 1450, includes lab fees and material. Delivery 3-4 weeks. Payment plan available on request min 3 months."}]
+  });
+  renderList();toast("📬 Demo added — tap it!");
+}
+
+startPoll();
+</script>
+</body>
+</html>
